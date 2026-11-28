@@ -30,7 +30,6 @@ const secretFile = at('signing', 'password.txt');
 if (!fs.existsSync(keystore) || !fs.existsSync(secretFile)) {
   stop('The signing key is missing. Restore signing/ from your backup, or run scripts/make-signing-key.js before the first release.');
 }
-const password = fs.readFileSync(secretFile, 'utf8').trim();
 
 const appPath = at('app.json');
 const originalApp = fs.readFileSync(appPath, 'utf8');
@@ -48,12 +47,21 @@ const env = {
   CI: '1',
   // The APK is public, so a private API key must never be built into it. An empty value overrides .env files.
   EXPO_PUBLIC_YOUVERSION_APP_KEY: '',
-  'ORG_GRADLE_PROJECT_android.injected.signing.store.file': keystore,
-  'ORG_GRADLE_PROJECT_android.injected.signing.store.password': password,
-  'ORG_GRADLE_PROJECT_android.injected.signing.key.alias': 'dailydove',
-  'ORG_GRADLE_PROJECT_android.injected.signing.key.password': password,
 };
 const run = (command, cwd = root) => execSync(command, { cwd, env, stdio: 'inherit' });
+
+/** The newest apksigner in the Android SDK. */
+function findApksigner() {
+  const tools = path.join(process.env.ANDROID_HOME, 'build-tools');
+  const name = process.platform === 'win32' ? 'apksigner.bat' : 'apksigner';
+  const found = fs
+    .readdirSync(tools)
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    .map((version) => path.join(tools, version, name))
+    .find((file) => fs.existsSync(file));
+  if (!found) throw new Error('apksigner was not found in the Android SDK build-tools.');
+  return found;
+}
 
 try {
   run('npx expo prebuild --platform android --no-install');
@@ -63,6 +71,9 @@ try {
   run(`${gradle} assembleRelease -PreactNativeArchitectures=arm64-v8a`, at('android'));
 
   const built = at('android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+  // Gradle signs with Android's debug key. Replace that signature with the release key.
+  // The password is read from its file, so it never appears in a command or log. The key uses the same password.
+  run(`"${findApksigner()}" sign --ks "${keystore}" --ks-key-alias dailydove --ks-pass "file:${secretFile}" "${built}"`);
   const size = fs.statSync(built).size;
   if (size >= 100 * 1024 * 1024) throw new Error('The APK is over 100 MB, which GitHub does not accept in a repository.');
 

@@ -64,10 +64,13 @@ jobs:
 
       - name: Confirm the APK is signed with your key
         run: |
+          set -o pipefail
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           APK="build/$(node -p 'require("./build/version.json").file')"
-          SIGNED=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          SIGNED=$("$APKSIGNER" verify --print-certs "$APK" | awk '/SHA-256 digest/ && !found {print $NF; found=1}')
           EXPECTED=$(keytool -exportcert -keystore signing/daily-dove-release.keystore -alias dailydove -storepass:file signing/password.txt | sha256sum | awk '{print $1}')
+          echo "APK certificate:     $SIGNED"
+          echo "Release certificate: $EXPECTED"
           if [ -z "$SIGNED" ] || [ "$SIGNED" != "$EXPECTED" ]; then
             echo "::error::The APK is not signed with your release key, so it will not be published."
             exit 1
