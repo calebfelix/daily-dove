@@ -1,0 +1,87 @@
+# Builds a signed Android APK and saves it to build/. Run it by hand: Actions > Release APK > Run workflow.
+name: Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: What is new in this version? (shown in the app)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+# One release at a time, so two runs cannot claim the same version number.
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Check the code
+        run: npx tsc --noEmit && npx eslint src
+
+      - name: Point the app's update check at this repository
+        run: node -e 'require("fs").writeFileSync("release.config.json", JSON.stringify({githubRepo:process.env.GITHUB_REPOSITORY,branch:process.env.GITHUB_REF_NAME},null,2)+"\n")'
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repository secrets first."
+            exit 1
+          fi
+          mkdir -p signing
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > signing/daily-dove-release.keystore
+          printf '%s' "$KEYSTORE_PASSWORD" > signing/password.txt
+
+      - name: Build the APK
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: node scripts/release.js "$NOTES"
+
+      - name: Confirm the APK is signed with your key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          APK="build/$(node -p 'require("./build/version.json").file')"
+          SIGNED=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          EXPECTED=$(keytool -exportcert -keystore signing/daily-dove-release.keystore -alias dailydove -storepass:file signing/password.txt | sha256sum | awk '{print $1}')
+          if [ -z "$SIGNED" ] || [ "$SIGNED" != "$EXPECTED" ]; then
+            echo "::error::The APK is not signed with your release key, so it will not be published."
+            exit 1
+          fi
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf signing
+
+      - name: Save the APK to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add build app.json release.config.json
+          git commit -m "Release $(node -p 'require("./build/version.json").versionName')"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

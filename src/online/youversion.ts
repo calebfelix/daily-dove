@@ -1,0 +1,85 @@
+// NIV through the official YouVersion Platform API.
+// The text is kept in memory only. Do not save it to the device unless the NIV license allows it.
+import { parseChapterHtml } from './parseChapter';
+
+const BASE = 'https://api.youversion.com/v1';
+const APP_KEY = process.env.EXPO_PUBLIC_YOUVERSION_APP_KEY?.trim();
+
+/** NIV is only offered when an App Key is set in .env.local. */
+export const NIV_CONFIGURED = !!APP_KEY;
+
+/** Our book codes that differ from the USFM codes the API uses. */
+const USFM: Record<string, string> = {
+  SOL: 'SNG', EZE: 'EZK', JOE: 'JOL', NAH: 'NAM', MAR: 'MRK', JOH: 'JHN',
+  PHI: 'PHP', JAM: 'JAS', '1JO': '1JN', '2JO': '2JN', '3JO': '3JN',
+};
+
+export type OnlineChapter = { verses: string[]; attribution: string };
+
+type Version = { id: number; abbreviation?: string; localized_abbreviation?: string; copyright?: string; promotional_content?: string };
+
+async function request<T>(path: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  let response: Response;
+  try {
+    response = await fetch(BASE + path, { headers: { 'X-YVP-App-Key': APP_KEY ?? '' }, signal: controller.signal });
+  } catch {
+    throw new Error('NIV needs an internet connection.');
+  } finally {
+    clearTimeout(timer);
+  }
+  if (response.status === 401 || response.status === 403) throw new Error('YouVersion did not accept the App Key, or NIV is not licensed for it.');
+  if (response.status === 429) throw new Error('Too many requests. Wait a moment, then try again.');
+  if (response.status === 204) throw new Error('No Bible versions are enabled for this App Key.');
+  if (!response.ok) throw new Error(`YouVersion could not load this (error ${response.status}).`);
+  return response.json() as Promise<T>;
+}
+
+let version: Promise<{ id: number; attribution: string }> | null = null;
+
+/** Finds NIV among the versions this App Key is licensed for. */
+function findNiv() {
+  version ??= (async () => {
+    let pageToken = '';
+    for (let page = 0; page < 20; page++) {
+      const result = await request<{ data: Version[]; next_page_token?: string }>(
+        `/bibles?language_ranges[]=en&page_size=99${pageToken ? `&page_token=${encodeURIComponent(pageToken)}` : ''}`,
+      );
+      // Match NIV and its edition numbers (NIV11), not NIVUK or NIrV.
+      const match = result.data.find((v) => [v.abbreviation, v.localized_abbreviation].some((a) => /^NIV(\d+)?$/i.test(a ?? '')));
+      if (match) {
+        const attribution = (match.copyright?.trim() || match.promotional_content?.trim() || '').replace(/^"|"$/g, '');
+        if (!attribution) throw new Error('NIV arrived without its copyright notice, so it cannot be shown.');
+        return { id: match.id, attribution };
+      }
+      if (!result.next_page_token) break;
+      pageToken = result.next_page_token;
+    }
+    throw new Error('NIV is not enabled for this App Key. Check the license in the YouVersion Platform Portal.');
+  })().catch((error) => {
+    version = null;
+    throw error;
+  });
+  return version;
+}
+
+// A few recent chapters, so flipping back and forth does not request them again.
+const recent = new Map<string, OnlineChapter>();
+const MAX_RECENT = 5;
+
+export async function fetchNivChapter(bookId: string, chapter: number): Promise<OnlineChapter> {
+  const passage = `${USFM[bookId] ?? bookId}.${chapter}`;
+  const cached = recent.get(passage);
+  if (cached) return cached;
+
+  const { id, attribution } = await findNiv();
+  const result = await request<{ content: string }>(`/bibles/${id}/passages/${passage}?format=html&include_headings=false&include_notes=false`);
+  const verses = parseChapterHtml(result.content);
+  if (!verses.some(Boolean)) throw new Error('This chapter arrived in a format the app cannot read.');
+
+  const loaded = { verses, attribution };
+  recent.set(passage, loaded);
+  if (recent.size > MAX_RECENT) recent.delete(recent.keys().next().value!);
+  return loaded;
+}

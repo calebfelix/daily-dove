@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+
+import { getChapter } from '@/data/bible';
+import { fetchNivChapter, type OnlineChapter } from './youversion';
+
+type State = { key: string; chapter?: OnlineChapter; error?: string };
+
+/** One chapter in any translation: bundled ones are instant, NIV is fetched. */
+export function useChapter(translation: string, bookId: string, chapter: number) {
+  const online = translation === 'niv';
+  const key = `${bookId}.${chapter}`;
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<State>({ key: '' });
+
+  useEffect(() => {
+    if (!online) return;
+    let stale = false;
+    fetchNivChapter(bookId, chapter)
+      .then((loaded) => !stale && setState({ key, chapter: loaded }))
+      .catch((e: unknown) => !stale && setState({ key, error: e instanceof Error ? e.message : 'Could not load NIV.' }));
+    return () => {
+      stale = true;
+    };
+  }, [online, bookId, chapter, key, attempt]);
+
+  if (!online) {
+    return { verses: getChapter(translation, bookId, chapter), loading: false, error: undefined, attribution: undefined, retry: () => {} };
+  }
+  // A result for another chapter must never show under this heading.
+  const current = state.key === key ? state : undefined;
+  return {
+    verses: current?.chapter?.verses ?? [],
+    attribution: current?.chapter?.attribution,
+    error: current?.error,
+    loading: !current,
+    retry: () => {
+      setState({ key: '' });
+      setAttempt((n) => n + 1);
+    },
+  };
+}

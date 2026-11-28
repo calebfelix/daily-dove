@@ -1,56 +1,66 @@
-# Welcome to your Expo app 👋
+# Daily Dove
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+![Daily Dove](brand/wordmark.png)
 
-## Get started
+A cute, offline Bible journaling app built with Expo. No backend, no account.
 
-1. Install dependencies
+## Features
+- Reader with the Berean Standard Bible, World English Bible and King James Version
+- 32 reading fonts, 8 color themes, adjustable text size and line spacing
+- Highlights, bookmarks, notes and stickers on verses
+- Studio: verse cards with backgrounds, draggable stickers and PNG sharing
+- Verse of the day
+- Backup and restore as a file
 
-   ```bash
-   npm install
-   ```
+## NIV (optional, online only)
+1. Register at platform.youversion.com, accept the NIV license if you agree to it, and copy your App Key.
+2. Paste it into `.env.local` after `EXPO_PUBLIC_YOUVERSION_APP_KEY=`.
+3. Restart with `npx expo start --clear`.
 
-2. Start the app
+NIV then appears in the translation list. The app does not save it on the device or put it on verse cards.
+The key is built into the app, so do not share builds that contain it.
 
-   ```bash
-   npx expo start
-   ```
+## Release an Android APK (GitHub Actions)
+One-time setup:
+1. Push this folder to a **public** GitHub repository.
+2. In the repository: Settings > Secrets and variables > Actions > New repository secret.
+   - `ANDROID_KEYSTORE_BASE64`: the contents of `signing/keystore-base64.txt`
+   - `ANDROID_KEYSTORE_PASSWORD`: the contents of `signing/password.txt`
+3. Back up the `signing/` folder privately. Never commit it.
 
-In the output, you'll find options to open the app in a
+Each release: push your changes, then open Actions > Release APK > Run workflow.
+The workflow saves the APK and `version.json` in `build/`, and `build/README.md` has the download link.
+Run `git pull` afterward, before making more changes.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Installed apps check `build/version.json` and offer the new download. The user confirms each install.
+The APK is for arm64 phones and never includes the NIV key.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+## Run it
 ```
+npm install
+npx expo start
+```
+Scan the QR code with Expo Go (it must support this Expo SDK), or press `w` for the web version.
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Where things are
+| What | Where |
+|---|---|
+| Screens | `src/app` |
+| Sticker drawings / sticker list | `src/stickers/art.ts` / `src/stickers/catalog.ts` |
+| Card backgrounds | `src/studio/backgrounds.tsx` |
+| App color themes | `src/constants/themes.ts` |
+| Fonts (edit, then `node brand/make-fonts.js`) | `brand/make-fonts.js` |
+| Logo (edit, then see the file header) | `brand/make-logo.js` |
 
-### Other setup steps
+## Data
+User data is saved on the device only. Uninstalling the app removes it unless a backup was saved.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Credits and licenses
+- Scripture text: BSB (bereanbible.com), WEB and KJV (ebible.org). BSB and WEB are public domain.
+  The KJV is public domain in most countries; in the United Kingdom it is under Crown copyright.
+  "World English Bible" is a trademark of eBible.org, to be used only for unmodified text.
+- Fonts: Google Fonts. Each package in `node_modules/@expo-google-fonts` includes its license.
+- Icons: Ionicons. Emoji stickers use the device's own emoji.
+- Logo and sticker drawings were made for this app.
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Before publishing, check that the name "Daily Dove" is free in the app stores and trademark databases.

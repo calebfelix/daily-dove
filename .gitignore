@@ -38,6 +38,10 @@ yarn-error.*
 
 example
 
+# Android signing key and password: back these up privately, never upload them
+/signing/
+*.keystore
+
 # generated native folders
 /ios
 /android
