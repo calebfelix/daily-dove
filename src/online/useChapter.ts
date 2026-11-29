@@ -27,12 +27,20 @@ export function useChapter(translation: string, bookId: string, chapter: number)
   }, [online, bookId, chapter, key, attempt]);
 
   if (!online) {
-    return { verses: getChapter(translation, bookId, chapter), loading: false, error: undefined, attribution: undefined, retry: () => {} };
+    return {
+      verses: getChapter(translation, bookId, chapter),
+      notes: [] as string[][],
+      loading: false,
+      error: undefined,
+      attribution: undefined,
+      retry: () => {},
+    };
   }
   // A result for another chapter must never show under this heading.
   const current = state.key === key ? state : undefined;
   return {
     verses: current?.chapter?.verses ?? [],
+    notes: current?.chapter?.notes ?? [],
     attribution: current?.chapter?.attribution,
     error: current?.error,
     loading: !current,

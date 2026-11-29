@@ -13,6 +13,7 @@ import { fontFamily } from '@/constants/fonts';
 import { DOVE_MARK } from '@/constants/logo';
 import { highlightFill } from '@/constants/themes';
 import { adjacentChapter, getBook, translationShort, verseKey } from '@/data/bible';
+import { NivCredit } from '@/online/NivCredit';
 import { useChapter } from '@/online/useChapter';
 import { useStore } from '@/store/store';
 import { Sticker } from '@/stickers/Sticker';
@@ -26,7 +27,7 @@ export default function ReaderScreen() {
 
   const { bookId, chapter } = data.lastRead;
   const { translation, fontId, fontSize, lineSpacing } = data.settings;
-  const { verses, loading, error, attribution, retry } = useChapter(translation, bookId, chapter);
+  const { verses, notes, loading, error, attribution, retry } = useChapter(translation, bookId, chapter);
   const previous = adjacentChapter(bookId, chapter, -1);
   const next = adjacentChapter(bookId, chapter, 1);
 
@@ -54,6 +55,8 @@ export default function ReaderScreen() {
         <Label muted bold size={13}>{translationShort(translation)}</Label>
         <IconButton icon="text" label="Reading settings" onPress={() => setShowSettings(true)} />
       </View>
+
+      {translation === 'niv' && verses.length > 0 && <NivCredit />}
 
       <FlatList
         ref={list}
@@ -116,6 +119,7 @@ export default function ReaderScreen() {
           key={selected}
           verseKey={selected}
           text={verses[Number(selected.split('.')[2]) - 1] ?? ''}
+          footnotes={notes[Number(selected.split('.')[2]) - 1] ?? []}
           onClose={() => setSelected(null)}
         />
       )}

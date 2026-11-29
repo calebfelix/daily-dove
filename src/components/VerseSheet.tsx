@@ -6,6 +6,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { UI_FONT } from '@/constants/fonts';
 import { HIGHLIGHTS } from '@/constants/themes';
 import { offlineTranslation, refLabel, translationShort } from '@/data/bible';
+import { NivCredit } from '@/online/NivCredit';
 import { createDesign, useStore, withEntry } from '@/store/store';
 import { Sticker } from '@/stickers/Sticker';
 import { StickerPicker } from '@/stickers/StickerPicker';
@@ -14,7 +15,9 @@ import { Button, Label, Sheet } from './ui';
 const MAX_VERSE_STICKERS = 8;
 
 /** Actions for one verse. Mount it with key={verseKey} so its draft state resets per verse. */
-export function VerseSheet({ verseKey, text, onClose }: { verseKey: string; text: string; onClose: () => void }) {
+type Props = { verseKey: string; text: string; footnotes: string[]; onClose: () => void };
+
+export function VerseSheet({ verseKey, text, footnotes, onClose }: Props) {
   const { data, update, theme } = useStore();
   const [showStickers, setShowStickers] = useState(false);
   const [copyStatus, setCopyStatus] = useState('Copy');
@@ -45,6 +48,16 @@ export function VerseSheet({ verseKey, text, onClose }: { verseKey: string; text
 
   return (
     <Sheet visible onClose={onClose} title={refLabel(verseKey)}>
+      {footnotes.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Label bold>Footnotes</Label>
+          {footnotes.map((footnote, i) => (
+            <Label key={i} size={14}>† {footnote}</Label>
+          ))}
+          <NivCredit />
+        </View>
+      )}
+
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         {HIGHLIGHTS.map((h) => (
           <Pressable
@@ -65,7 +78,7 @@ export function VerseSheet({ verseKey, text, onClose }: { verseKey: string; text
           label={bookmarked ? 'Saved' : 'Bookmark'}
           onPress={() => update((d) => ({ ...d, bookmarks: withEntry(d.bookmarks, verseKey, bookmarked ? undefined : Date.now()) }))}
         />
-        <Button outline icon="copy-outline" label={copyStatus} onPress={copy} />
+        {translation !== 'niv' && <Button outline icon="copy-outline" label={copyStatus} onPress={copy} />}
         <Button icon="color-wand" label="Decorate" onPress={decorate} />
       </View>
 

@@ -11,9 +11,26 @@ const USFM: Record<string, string> = {
   PHI: 'PHP', JAM: 'JAS', '1JO': '1JN', '2JO': '2JN', '3JO': '3JN',
 };
 
-export type OnlineChapter = { verses: string[]; attribution: string };
+export type OnlineChapter = { verses: string[]; notes: string[][]; attribution: string };
 
 type Version = { id: number; abbreviation?: string; localized_abbreviation?: string; copyright?: string; promotional_content?: string };
+
+/** The publisher's copyright and trademark notices, in full, without markup or wrapping quotes. */
+function notices(version: Version) {
+  const clean = [version.copyright, version.promotional_content].map((text) =>
+    (text ?? '')
+      .replace(/<br\s*\/?>|<\/p>/gi, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&copy;/gi, '©')
+      .replace(/&reg;/gi, '®')
+      .replace(/&trade;/gi, '™')
+      .replace(/&amp;/gi, '&')
+      .trim()
+      .replace(/^"|"$/g, '')
+      .trim(),
+  );
+  return [...new Set(clean.filter(Boolean))].join('\n\n');
+}
 
 async function request<T>(path: string): Promise<T> {
   const controller = new AbortController();
@@ -47,7 +64,7 @@ function findNiv() {
       // Match NIV and its edition numbers (NIV11), not NIVUK or NIrV.
       const match = result.data.find((v) => [v.abbreviation, v.localized_abbreviation].some((a) => /^NIV(\d+)?$/i.test(a ?? '')));
       if (match) {
-        const attribution = (match.copyright?.trim() || match.promotional_content?.trim() || '').replace(/^"|"$/g, '');
+        const attribution = notices(match);
         if (!attribution) throw new Error('NIV arrived without its copyright notice, so it cannot be shown.');
         return { id: match.id, attribution };
       }
@@ -88,11 +105,11 @@ export async function fetchNivChapter(bookId: string, chapter: number): Promise<
   if (cached) return cached;
 
   const { id, attribution } = await findNiv();
-  const result = await request<{ content: string }>(`/bibles/${id}/passages/${passage}?format=html&include_headings=false&include_notes=false`);
-  const verses = parseChapterHtml(result.content);
+  const result = await request<{ content: string }>(`/bibles/${id}/passages/${passage}?format=html&include_headings=false&include_notes=true`);
+  const { verses, notes } = parseChapterHtml(result.content);
   if (!verses.some(Boolean)) throw new Error('This chapter arrived in a format the app cannot read.');
 
-  const loaded = { verses, attribution };
+  const loaded = { verses, notes, attribution };
   if (requestKey !== currentKey()) throw new Error('The App Key changed. Try again.');
   recent.set(passage, loaded);
   if (recent.size > MAX_RECENT) recent.delete(recent.keys().next().value!);
