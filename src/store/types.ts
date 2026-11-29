@@ -8,8 +8,17 @@ export type Settings = {
   defaultsVersion: number;
 };
 
+export type PhotoFrame = 'polaroid' | 'rounded' | 'circle' | 'plain';
+/** `file` is a file name in the app's photo folder (a data URI in the web preview). */
+export type PlacedPhoto = { file: string; ratio: number; frame: PhotoFrame };
+export type TextStyleId = 'plain' | 'bubble' | 'note' | 'pink' | 'lilac' | 'mint' | 'dark';
+export type PlacedText = { value: string; fontId: string; color: string; style: TextStyleId };
+
+/** Anything placed on a card. Photos and text boxes carry their own content. */
 export type PlacedSticker = {
   uid: string;
+  photo?: PlacedPhoto;
+  text?: PlacedText;
   stickerId: string;
   /** Center position as a fraction of the canvas, so designs look the same on every screen. */
   x: number;

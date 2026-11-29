@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useRotationGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 
-import { Sticker } from '@/stickers/Sticker';
 import type { PlacedSticker } from '@/store/types';
 import { CARD_BASE_WIDTH, STICKER_BASE_SIZE } from './DesignCard';
+import { ItemContent } from './ItemContent';
 
 export const MIN_SCALE = 0.35;
 export const MAX_SCALE = 4;
@@ -27,7 +27,7 @@ export function StaticSticker({ item, width, height }: { item: PlacedSticker; wi
   return (
     <Placement item={item} width={width} height={height}>
       <View style={{ transform: [{ rotate: `${item.rotation}deg` }] }}>
-        <Sticker id={item.stickerId} size={stickerSize(item, width)} />
+        <ItemContent item={item} size={stickerSize(item, width)} />
       </View>
     </Placement>
   );
@@ -108,7 +108,7 @@ export function DraggableSticker({ item, width, height, selected, onSelect, onCo
             transform: [{ rotate: `${current.rotation}deg` }],
           }}>
           <View pointerEvents="none">
-            <Sticker id={current.stickerId} size={stickerSize(current, width)} />
+            <ItemContent item={current} size={stickerSize(current, width)} />
           </View>
         </View>
       </GestureDetector>

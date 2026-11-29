@@ -8,7 +8,7 @@ A cute, offline Bible journaling app built with Expo. No backend, no account.
 - Reader with the Berean Standard Bible, World English Bible and King James Version
 - 32 reading fonts, 8 color themes, adjustable text size and line spacing
 - Highlights, bookmarks, notes and stickers on verses
-- Studio: verse cards with backgrounds, draggable stickers and PNG sharing
+- Studio: verse cards with backgrounds, stickers, your own photos and text, and PNG sharing
 - Verse of the day
 - Backup and restore as a file
 

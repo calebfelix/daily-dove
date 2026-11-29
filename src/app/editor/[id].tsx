@@ -9,13 +9,20 @@ import { TRANSLATIONS } from '@/data/bible';
 import { newId, useStore, withEntry } from '@/store/store';
 import type { Design, PlacedSticker } from '@/store/types';
 import { StickerPicker } from '@/stickers/StickerPicker';
-import { BACKGROUNDS, BackgroundArt } from '@/studio/backgrounds';
+import { BACKGROUNDS, BackgroundArt, DARK_BACKGROUNDS } from '@/studio/backgrounds';
 import { CARD_RATIO, DesignCard, type CardRef } from '@/studio/DesignCard';
+import { PHOTO_FRAMES } from '@/studio/ItemContent';
+import { deleteUnusedPhoto, pickPhoto } from '@/studio/photos';
+import { NEW_TEXT, TextSheet } from '@/studio/TextSheet';
 import { DraggableSticker, MAX_SCALE, MIN_SCALE, StaticSticker, clamp } from '@/studio/StickerLayer';
 import { shareViewAsImage } from '@/utils/shareImage';
 
-const TEXT_COLORS = ['#2f3557', '#4a2e38', '#2d4a34', '#8a3d62', '#5842a8', '#8a4b12', '#111111', '#ffffff', '#fff1b8'];
-const PANELS = ['Stickers', 'Background', 'Font', 'Text'] as const;
+const TEXT_COLORS = [
+  '#2f3557', '#111111', '#4a4668', '#ffffff', '#4a2e38', '#6b3f2a', '#8a4b12', '#b0451f',
+  '#a8323c', '#c2486c', '#d9628a', '#8a3d62', '#7b2d84', '#5842a8', '#6c7fd8', '#27548f',
+  '#1f6b86', '#1f6b60', '#2d4a34', '#5f7a2e', '#8a6500', '#fff1b8', '#ffd1dc', '#d9ccff', '#c5e8ff', '#cdf2d8',
+];
+const PANELS = ['Stickers', 'Background', 'Font', 'Verse'] as const;
 
 export default function EditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,6 +33,9 @@ export default function EditorScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  /** Open text editor: 'new', or the uid of the text box being edited. */
+  const [writing, setWriting] = useState<string | null>(null);
+  const picking = useRef(false);
   const card = useRef<CardRef>(null);
 
   const design = data.designs[id];
@@ -62,6 +72,34 @@ export default function EditorScreen() {
 
   const active = design.stickers.find((s) => s.uid === selected);
 
+  const place = (item: Omit<PlacedSticker, 'x' | 'y' | 'scale' | 'rotation'>, y: number) => {
+    change((d) => ({ ...d, stickers: [...d.stickers, { ...item, x: 0.5, y, scale: 1, rotation: 0 }] }));
+    setSelected(item.uid);
+  };
+
+  const addPhoto = async () => {
+    if (picking.current) return;
+    picking.current = true;
+    setStatus(null);
+    try {
+      const uid = newId();
+      const photo = await pickPhoto(uid);
+      if (photo) place({ uid, stickerId: 'photo', photo: { ...photo, frame: 'polaroid' } }, 0.81);
+    } catch (e) {
+      setStatus(`Could not add the photo. ${e instanceof Error ? e.message : ''}`);
+    } finally {
+      picking.current = false;
+    }
+  };
+
+  const removeItem = (item: PlacedSticker) => {
+    change((d) => ({ ...d, stickers: d.stickers.filter((s) => s.uid !== item.uid) }));
+    if (item.photo) {
+      const others = Object.values(data.designs).map((d) => (d.id === id ? { ...d, stickers: d.stickers.filter((s) => s.uid !== item.uid) } : d));
+      deleteUnusedPhoto(item.photo.file, others);
+    }
+  };
+
   const share = async () => {
     setSelected(null);
     setStatus(null);
@@ -80,6 +118,8 @@ export default function EditorScreen() {
   const remove = () => {
     router.back();
     update((state) => ({ ...state, designs: withEntry(state.designs, id, undefined) }));
+    const others = Object.values(data.designs).filter((d) => d.id !== id);
+    for (const s of design.stickers) if (s.photo) deleteUnusedPhoto(s.photo.file, others);
   };
 
   return (
@@ -106,7 +146,7 @@ export default function EditorScreen() {
         </DesignCard>
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 10, minHeight: 62 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 8, minHeight: 62 }}>
         {active ? (
           <>
             <IconButton icon="remove" label="Smaller" onPress={() => changeSticker(active.uid, (s) => ({ ...s, scale: clamp(s.scale / 1.15, MIN_SCALE, MAX_SCALE) }))} />
@@ -114,15 +154,36 @@ export default function EditorScreen() {
             <IconButton icon="arrow-undo" label="Rotate left" onPress={() => changeSticker(active.uid, (s) => ({ ...s, rotation: s.rotation - 15 }))} />
             <IconButton icon="arrow-redo" label="Rotate right" onPress={() => changeSticker(active.uid, (s) => ({ ...s, rotation: s.rotation + 15 }))} />
             <IconButton icon="layers" label="Bring to front" onPress={() => change((d) => ({ ...d, stickers: [...d.stickers.filter((s) => s.uid !== active.uid), active] }))} />
-            <IconButton icon="trash" label="Remove sticker" onPress={() => change((d) => ({ ...d, stickers: d.stickers.filter((s) => s.uid !== active.uid) }))} />
+            {active.text && <IconButton icon="pencil" label="Edit text" onPress={() => setWriting(active.uid)} />}
+            {active.photo && (
+              <IconButton
+                icon="shapes"
+                label="Change photo frame"
+                onPress={() => changeSticker(active.uid, (s) => (s.photo ? { ...s, photo: { ...s.photo, frame: PHOTO_FRAMES[(PHOTO_FRAMES.indexOf(s.photo.frame) + 1) % PHOTO_FRAMES.length] } } : s))}
+              />
+            )}
+            <IconButton icon="trash" label="Remove from card" onPress={() => removeItem(active)} />
           </>
         ) : (
           <>
-            <Button icon="share-outline" label={exporting ? 'Saving…' : 'Share'} onPress={() => { if (!exporting) share(); }} />
+            <Button compact outline icon="image-outline" label="Photo" onPress={addPhoto} />
+            <Button compact outline icon="text-outline" label="Text" onPress={() => setWriting('new')} />
+            <Button compact icon="share-outline" label={exporting ? 'Saving…' : 'Share'} onPress={() => { if (!exporting) share(); }} />
             <DeleteButton onConfirm={remove} />
           </>
         )}
       </View>
+      {writing && (
+        <TextSheet
+          initial={design.stickers.find((s) => s.uid === writing)?.text ?? NEW_TEXT}
+          onClose={() => setWriting(null)}
+          onSave={(text) => {
+            if (writing === 'new') place({ uid: newId(), stickerId: 'text', text }, 0.15);
+            else changeSticker(writing, (s) => ({ ...s, text }));
+            setWriting(null);
+          }}
+        />
+      )}
       {status && <Label size={13} style={{ textAlign: 'center', paddingHorizontal: 16 }}>{status}</Label>}
 
       <View style={{ flex: 1, backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: theme.border }}>
@@ -138,7 +199,14 @@ export default function EditorScreen() {
                   key={b.id}
                   accessibilityRole="button"
                   accessibilityLabel={`Background ${b.label}`}
-                  onPress={() => change((d) => ({ ...d, backgroundId: b.id, textColor: b.id === 'night' ? '#ffffff' : d.backgroundId === 'night' ? '#2f3557' : d.textColor }))}
+                  onPress={() =>
+                    change((d) => ({
+                      ...d,
+                      backgroundId: b.id,
+                      // Keeps the verse readable when moving between light and dark backgrounds.
+                      textColor: DARK_BACKGROUNDS.has(b.id) === DARK_BACKGROUNDS.has(d.backgroundId) ? d.textColor : DARK_BACKGROUNDS.has(b.id) ? '#ffffff' : '#2f3557',
+                    }))
+                  }
                   style={{ width: 64, height: 80, borderRadius: 12, overflow: 'hidden', borderWidth: 3, borderColor: design.backgroundId === b.id ? theme.accent : theme.border }}>
                   <View pointerEvents="none" style={{ flex: 1 }}><BackgroundArt id={b.id} /></View>
                 </Pressable>
@@ -146,7 +214,7 @@ export default function EditorScreen() {
             </View>
           )}
           {panel === 'Font' && <FontPicker value={design.fontId} onChange={(fontId) => change((d) => ({ ...d, fontId }))} />}
-          {panel === 'Text' && (
+          {panel === 'Verse' && (
             <View style={{ gap: 14 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 {TEXT_COLORS.map((color) => (
@@ -181,5 +249,6 @@ export default function EditorScreen() {
 /** Asks for a second tap before deleting. */
 function DeleteButton({ onConfirm }: { onConfirm: () => void }) {
   const [armed, setArmed] = useState(false);
-  return <Button outline icon="trash-outline" label={armed ? 'Tap again to delete' : 'Delete'} onPress={() => (armed ? onConfirm() : setArmed(true))} />;
+  if (!armed) return <IconButton icon="trash-outline" label="Delete card" onPress={() => setArmed(true)} />;
+  return <Button outline icon="trash-outline" label="Tap again to delete" onPress={onConfirm} />;
 }

@@ -4,12 +4,14 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { parseUserData } from '@/store/parse';
+import { readPhotos, writePhotos } from '@/studio/photos';
 import type { UserData } from '@/store/types';
 
 const APP_TAG = 'daily-dove';
 
 export async function exportBackup(data: UserData) {
-  const json = JSON.stringify({ app: APP_TAG, version: 1, data }, null, 2);
+  const photos = await readPhotos(Object.values(data.designs));
+  const json = JSON.stringify({ app: APP_TAG, version: 1, data, photos }, null, 2);
   const name = `daily-dove-backup-${new Date().toISOString().slice(0, 10)}.json`;
 
   if (Platform.OS === 'web') {
@@ -24,7 +26,7 @@ export async function exportBackup(data: UserData) {
 
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
-  file.write(json);
+  await file.write(json);
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
   await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your backup' });
 }
@@ -36,13 +38,14 @@ export async function pickBackup(): Promise<UserData | null> {
   const asset = result.assets[0];
   const text = asset.file ? await asset.file.text() : await new File(asset.uri).text();
 
-  let parsed: { app?: unknown; data?: unknown };
+  let parsed: { app?: unknown; data?: unknown; photos?: unknown };
   try {
     parsed = JSON.parse(text);
   } catch {
     throw new Error('That file is not a Daily Dove backup.');
   }
   if (parsed?.app !== APP_TAG) throw new Error('That file is not a Daily Dove backup.');
+  await writePhotos(parsed.photos);
   return parseUserData(parsed.data);
 }
 

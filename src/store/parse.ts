@@ -13,6 +13,13 @@ function pick<T>(value: unknown, ok: (v: unknown, key: string) => boolean): Reco
   return Object.fromEntries(Object.entries(value).filter(([k, v]) => ok(v, k))) as Record<string, T>;
 }
 
+export const isPhotoName = (name: string) => /^[a-z0-9-]+\.(jpg|jpeg|png|webp|gif|heic|heif)$/i.test(name);
+
+const isPhoto = (v: unknown) =>
+  isObject(v) && typeof v.file === 'string' && (isPhotoName(v.file) || v.file.startsWith('data:image/')) && Number.isFinite(v.ratio) && typeof v.frame === 'string';
+
+const isText = (v: unknown) => isObject(v) && ['value', 'fontId', 'color', 'style'].every((k) => typeof v[k] === 'string');
+
 const isDesign = (v: unknown) =>
   isObject(v) &&
   ['id', 'verseKey', 'translation', 'backgroundId', 'fontId', 'textColor'].every((k) => typeof v[k] === 'string') &&
@@ -22,7 +29,9 @@ const isDesign = (v: unknown) =>
   Array.isArray(v.stickers) &&
   v.stickers.every(
     (s) => isObject(s) && typeof s.uid === 'string' && typeof s.stickerId === 'string' &&
-      ['x', 'y', 'scale', 'rotation'].every((k) => Number.isFinite(s[k])),
+      ['x', 'y', 'scale', 'rotation'].every((k) => Number.isFinite(s[k])) &&
+      (s.photo === undefined || isPhoto(s.photo)) &&
+      (s.text === undefined || isText(s.text)),
   );
 
 /** Reads saved or imported data, dropping anything malformed so a bad backup cannot crash the app. */

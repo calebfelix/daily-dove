@@ -56,7 +56,7 @@ export function IconButton({ icon, label, onPress, disabled, active, size = 22 }
   );
 }
 
-export function Button({ label, icon, onPress, outline }: { label: string; icon?: IconName; onPress: () => void; outline?: boolean }) {
+export function Button({ label, icon, onPress, outline, compact }: { label: string; icon?: IconName; onPress: () => void; outline?: boolean; compact?: boolean }) {
   const { theme } = useStore();
   const color = outline ? theme.accent : theme.onAccent;
   return (
@@ -64,8 +64,8 @@ export function Button({ label, icon, onPress, outline }: { label: string; icon?
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-        paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: compact ? 5 : 8,
+        paddingHorizontal: compact ? 12 : 18, paddingVertical: 12, borderRadius: 999,
         backgroundColor: outline ? 'transparent' : theme.accent, borderWidth: 1.5, borderColor: theme.accent,
         opacity: pressed ? 0.7 : 1,
       })}>
