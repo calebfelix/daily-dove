@@ -27,7 +27,7 @@ export default function ReaderScreen() {
 
   const { bookId, chapter } = data.lastRead;
   const { translation, fontId, fontSize, lineSpacing } = data.settings;
-  const { verses, notes, loading, error, attribution, retry } = useChapter(translation, bookId, chapter);
+  const { verses, notes, title, loading, error, attribution, retry } = useChapter(translation, bookId, chapter);
   const previous = adjacentChapter(bookId, chapter, -1);
   const next = adjacentChapter(bookId, chapter, 1);
 
@@ -91,6 +91,13 @@ export default function ReaderScreen() {
             </Pressable>
           );
         }}
+        ListHeaderComponent={
+          title ? (
+            <Text style={{ fontFamily: fontFamily(fontId), fontSize: fontSize * 0.85, lineHeight: Math.round(fontSize * lineSpacing), color: theme.muted, paddingVertical: 6 }}>
+              {title}
+            </Text>
+          ) : undefined
+        }
         ListEmptyComponent={
           <View style={{ alignItems: 'center', gap: 14, paddingVertical: 40 }}>
             {loading && <ActivityIndicator color={theme.accent} />}

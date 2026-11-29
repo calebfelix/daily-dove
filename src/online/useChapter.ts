@@ -30,6 +30,7 @@ export function useChapter(translation: string, bookId: string, chapter: number)
     return {
       verses: getChapter(translation, bookId, chapter),
       notes: [] as string[][],
+      title: '',
       loading: false,
       error: undefined,
       attribution: undefined,
@@ -41,6 +42,7 @@ export function useChapter(translation: string, bookId: string, chapter: number)
   return {
     verses: current?.chapter?.verses ?? [],
     notes: current?.chapter?.notes ?? [],
+    title: current?.chapter?.title ?? '',
     attribution: current?.chapter?.attribution,
     error: current?.error,
     loading: !current,

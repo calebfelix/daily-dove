@@ -24,6 +24,8 @@ const attribute = (tag: string, name: string) =>
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 export type ParsedChapter = {
+  /** Text before the first verse, such as a psalm title. */
+  title: string;
   /** Index 0 is verse 1. Verses the translation omits are empty strings. */
   verses: string[];
   /** Footnotes and cross references, at the same index as their verse. */
@@ -35,6 +37,7 @@ export function parseChapterHtml(html: string): ParsedChapter {
   const notes: string[][] = [];
   const open: { name: string; skip: boolean; note: boolean }[] = [];
   let current = -1;
+  let title = '';
   let skipping = 0;
   /** Text of the footnote being read, or null outside a footnote. */
   let note: string | null = null;
@@ -43,6 +46,7 @@ export function parseChapterHtml(html: string): ParsedChapter {
     if (skipping) return;
     if (note !== null) note += text;
     else if (current >= 0) verses[current] = (verses[current] ?? '') + text;
+    else title += text;
   };
 
   const finishNote = () => {
@@ -94,5 +98,6 @@ export function parseChapterHtml(html: string): ParsedChapter {
   // Keeps the text of a footnote whose closing tag is missing.
   if (note !== null) finishNote();
 
-  return { verses: Array.from(verses, (v) => tidy(v ?? '')), notes: Array.from(notes, (n) => n ?? []) };
+  // Without any verse marker the markup is not understood, so none of it is treated as a title.
+  return { title: current >= 0 ? tidy(title) : '', verses: Array.from(verses, (v) => tidy(v ?? '')), notes: Array.from(notes, (n) => n ?? []) };
 }

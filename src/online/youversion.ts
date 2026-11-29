@@ -11,7 +11,7 @@ const USFM: Record<string, string> = {
   PHI: 'PHP', JAM: 'JAS', '1JO': '1JN', '2JO': '2JN', '3JO': '3JN',
 };
 
-export type OnlineChapter = { verses: string[]; notes: string[][]; attribution: string };
+export type OnlineChapter = { title: string; verses: string[]; notes: string[][]; attribution: string };
 
 type Version = { id: number; abbreviation?: string; localized_abbreviation?: string; copyright?: string; promotional_content?: string };
 
@@ -64,7 +64,7 @@ function findNiv() {
       // Match NIV and its edition numbers (NIV11), not NIVUK or NIrV.
       const match = result.data.find((v) => [v.abbreviation, v.localized_abbreviation].some((a) => /^NIV(\d+)?$/i.test(a ?? '')));
       if (match) {
-        const attribution = notices(match);
+        const attribution = notices(await request<Version>(`/bibles/${match.id}`));
         if (!attribution) throw new Error('NIV arrived without its copyright notice, so it cannot be shown.');
         return { id: match.id, attribution };
       }
@@ -106,10 +106,10 @@ export async function fetchNivChapter(bookId: string, chapter: number): Promise<
 
   const { id, attribution } = await findNiv();
   const result = await request<{ content: string }>(`/bibles/${id}/passages/${passage}?format=html&include_headings=false&include_notes=true`);
-  const { verses, notes } = parseChapterHtml(result.content);
+  const { title, verses, notes } = parseChapterHtml(result.content);
   if (!verses.some(Boolean)) throw new Error('This chapter arrived in a format the app cannot read.');
 
-  const loaded = { verses, notes, attribution };
+  const loaded = { title, verses, notes, attribution };
   if (requestKey !== currentKey()) throw new Error('The App Key changed. Try again.');
   recent.set(passage, loaded);
   if (recent.size > MAX_RECENT) recent.delete(recent.keys().next().value!);
