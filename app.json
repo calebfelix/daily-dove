@@ -16,7 +16,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dailydove.app"
+      "package": "com.dailydove.app",
+      "versionCode": 1
     },
     "web": {
       "output": "single",
