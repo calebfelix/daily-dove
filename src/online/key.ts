@@ -4,6 +4,8 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { clearOffline } from './offlineStore';
+
 const NAME = 'daily-dove.youversion-key';
 
 /** A key from .env.local, for development only. Release builds blank it out. */
@@ -51,11 +53,13 @@ export async function saveKey(input: string) {
   if (!/^[\x21-\x7e]{8,512}$/.test(key) || /["']/.test(key)) {
     throw new Error('That does not look like an App Key. Copy only the key, without spaces or quotes.');
   }
+  if (key !== state.saved) await clearOffline();
   await storage.set(key);
   publish(key);
 }
 
 export async function removeKey() {
+  await clearOffline();
   await storage.remove();
   publish('');
 }

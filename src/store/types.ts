@@ -4,6 +4,8 @@ export type Settings = {
   fontId: string;
   fontSize: number;
   lineSpacing: number;
+  /** Raised when a default changes and saved settings should adopt it once. */
+  defaultsVersion: number;
 };
 
 export type PlacedSticker = {
@@ -42,7 +44,8 @@ export type UserData = {
 };
 
 export const DEFAULT_DATA: UserData = {
-  settings: { translation: 'bsb', themeId: 'dove', fontId: 'lora', fontSize: 19, lineSpacing: 1.6 },
+  // Without a NIV key the app shows BSB instead (see store.tsx).
+  settings: { translation: 'niv', themeId: 'dove', fontId: 'lora', fontSize: 19, lineSpacing: 1.6, defaultsVersion: 2 },
   lastRead: { bookId: 'JOH', chapter: 1 },
   highlights: {},
   bookmarks: {},

@@ -27,7 +27,7 @@ export default function ReaderScreen() {
 
   const { bookId, chapter } = data.lastRead;
   const { translation, fontId, fontSize, lineSpacing } = data.settings;
-  const { verses, notes, title, loading, error, attribution, retry } = useChapter(translation, bookId, chapter);
+  const { verses, notes, title, savedCopy, loading, error, attribution, retry } = useChapter(translation, bookId, chapter);
   const previous = adjacentChapter(bookId, chapter, -1);
   const next = adjacentChapter(bookId, chapter, 1);
 
@@ -57,6 +57,7 @@ export default function ReaderScreen() {
       </View>
 
       {translation === 'niv' && verses.length > 0 && <NivCredit />}
+      {savedCopy && <Label muted size={12} style={{ textAlign: 'center' }}>Offline · showing your saved copy</Label>}
 
       <FlatList
         ref={list}

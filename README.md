@@ -20,7 +20,10 @@ A cute, offline Bible journaling app built with Expo. No backend, no account.
 The key is stored on that device only (encrypted on phones) and is not part of backup files.
 For development you can instead set it in `.env.local`; release builds ignore that file.
 
-NIV then appears in the translation list. The app does not save it on the device or put it on verse cards.
+Offline: on phones, NIV chapters you have opened are kept encrypted for 30 days, up to 50 chapters.
+There is no whole-Bible download. Removing or changing the key deletes the saved chapters.
+
+Once a key is saved, NIV is the default translation. It is not used on verse cards.
 A key set in `.env.local` is built into the app, so do not share builds that contain it.
 
 ## Release an Android APK (GitHub Actions)

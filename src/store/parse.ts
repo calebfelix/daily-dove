@@ -32,6 +32,11 @@ export function parseUserData(raw: unknown): UserData {
   const settings = Object.fromEntries(
     Object.entries(DEFAULT_DATA.settings).map(([k, fallback]) => [k, typeof s[k] === typeof fallback ? s[k] : fallback]),
   ) as UserData['settings'];
+  // Settings saved before NIV became the default switch to it once. Later choices are kept.
+  if (s.defaultsVersion !== DEFAULT_DATA.settings.defaultsVersion) {
+    settings.translation = DEFAULT_DATA.settings.translation;
+    settings.defaultsVersion = DEFAULT_DATA.settings.defaultsVersion;
+  }
 
   const last = isObject(d.lastRead) ? d.lastRead : {};
   const book = BOOKS.find((b) => b.id === last.bookId);
