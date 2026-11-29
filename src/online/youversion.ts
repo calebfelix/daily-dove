@@ -1,12 +1,9 @@
 // NIV through the official YouVersion Platform API.
 // The text is kept in memory only. Do not save it to the device unless the NIV license allows it.
+import { currentKey } from './key';
 import { parseChapterHtml } from './parseChapter';
 
 const BASE = 'https://api.youversion.com/v1';
-const APP_KEY = process.env.EXPO_PUBLIC_YOUVERSION_APP_KEY?.trim();
-
-/** NIV is only offered when an App Key is set in .env.local. */
-export const NIV_CONFIGURED = !!APP_KEY;
 
 /** Our book codes that differ from the USFM codes the API uses. */
 const USFM: Record<string, string> = {
@@ -23,7 +20,7 @@ async function request<T>(path: string): Promise<T> {
   const timer = setTimeout(() => controller.abort(), 15000);
   let response: Response;
   try {
-    response = await fetch(BASE + path, { headers: { 'X-YVP-App-Key': APP_KEY ?? '' }, signal: controller.signal });
+    response = await fetch(BASE + path, { headers: { 'X-YVP-App-Key': currentKey() }, signal: controller.signal });
   } catch {
     throw new Error('NIV needs an internet connection.');
   } finally {
@@ -37,6 +34,7 @@ async function request<T>(path: string): Promise<T> {
 }
 
 let version: Promise<{ id: number; attribution: string }> | null = null;
+let loadedFor = '';
 
 /** Finds NIV among the versions this App Key is licensed for. */
 function findNiv() {
@@ -68,7 +66,23 @@ function findNiv() {
 const recent = new Map<string, OnlineChapter>();
 const MAX_RECENT = 5;
 
+/** Nothing fetched with one key is reused after the key is changed or removed. */
+function forgetIfKeyChanged() {
+  if (loadedFor === currentKey()) return;
+  loadedFor = currentKey();
+  version = null;
+  recent.clear();
+}
+
+/** Confirms the current key can reach NIV. */
+export async function checkNiv() {
+  forgetIfKeyChanged();
+  await findNiv();
+}
+
 export async function fetchNivChapter(bookId: string, chapter: number): Promise<OnlineChapter> {
+  forgetIfKeyChanged();
+  const requestKey = currentKey();
   const passage = `${USFM[bookId] ?? bookId}.${chapter}`;
   const cached = recent.get(passage);
   if (cached) return cached;
@@ -79,6 +93,7 @@ export async function fetchNivChapter(bookId: string, chapter: number): Promise<
   if (!verses.some(Boolean)) throw new Error('This chapter arrived in a format the app cannot read.');
 
   const loaded = { verses, attribution };
+  if (requestKey !== currentKey()) throw new Error('The App Key changed. Try again.');
   recent.set(passage, loaded);
   if (recent.size > MAX_RECENT) recent.delete(recent.keys().next().value!);
   return loaded;

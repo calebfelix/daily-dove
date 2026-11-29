@@ -14,11 +14,14 @@ A cute, offline Bible journaling app built with Expo. No backend, no account.
 
 ## NIV (optional, online only)
 1. Register at platform.youversion.com, accept the NIV license if you agree to it, and copy your App Key.
-2. Paste it into `.env.local` after `EXPO_PUBLIC_YOUVERSION_APP_KEY=`.
-3. Restart with `npx expo start --clear`.
+2. In the app, open Settings > NIV App Key, paste the key and tap Save key.
+3. Choose NIV under Translation.
+
+The key is stored on that device only (encrypted on phones) and is not part of backup files.
+For development you can instead set it in `.env.local`; release builds ignore that file.
 
 NIV then appears in the translation list. The app does not save it on the device or put it on verse cards.
-The key is built into the app, so do not share builds that contain it.
+A key set in `.env.local` is built into the app, so do not share builds that contain it.
 
 ## Release an Android APK (GitHub Actions)
 One-time setup:
@@ -33,7 +36,7 @@ The workflow saves the APK and `version.json` in `build/`, and `build/README.md`
 Run `git pull` afterward, before making more changes.
 
 Installed apps check `build/version.json` and offer the new download. The user confirms each install.
-The APK is for arm64 phones and never includes the NIV key.
+The APK is for arm64 phones and never includes a NIV key. Each user can enter their own in Settings.
 
 ## Run it
 ```

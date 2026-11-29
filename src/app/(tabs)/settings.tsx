@@ -6,6 +6,7 @@ import { ReadingSettings } from '@/components/ReadingSettings';
 import { Card, Screen } from '@/components/Screen';
 import { Button, Label } from '@/components/ui';
 import { DOVE_MARK } from '@/constants/logo';
+import { NivKeyCard } from '@/online/NivKeyCard';
 import { useStore } from '@/store/store';
 import { UpdateCard } from '@/update/UpdateCard';
 import { exportBackup, mergeBackup, pickBackup } from '@/utils/backup';
@@ -28,6 +29,8 @@ export default function SettingsScreen() {
       <Card>
         <ReadingSettings />
       </Card>
+
+      <NivKeyCard />
 
       <Card>
         <Label bold>Backup</Label>

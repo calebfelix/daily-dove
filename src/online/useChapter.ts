@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { getChapter } from '@/data/bible';
+import { useNivKey } from './key';
 import { fetchNivChapter, type OnlineChapter } from './youversion';
 
 type State = { key: string; chapter?: OnlineChapter; error?: string };
@@ -8,7 +9,9 @@ type State = { key: string; chapter?: OnlineChapter; error?: string };
 /** One chapter in any translation: bundled ones are instant, NIV is fetched. */
 export function useChapter(translation: string, bookId: string, chapter: number) {
   const online = translation === 'niv';
-  const key = `${bookId}.${chapter}`;
+  const { revision } = useNivKey();
+  // Includes the key's revision, so text loaded with an old key is not shown after it changes.
+  const key = `${bookId}.${chapter}.${revision}`;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({ key: '' });
 

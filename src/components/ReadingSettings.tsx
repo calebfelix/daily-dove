@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { THEMES } from '@/constants/themes';
 import { TRANSLATIONS } from '@/data/bible';
-import { NIV_CONFIGURED } from '@/online/youversion';
+import { useNivKey } from '@/online/key';
 import { useStore } from '@/store/store';
 import type { Settings } from '@/store/types';
 import { Chip, FontPicker, IconButton, Label } from './ui';
@@ -23,6 +23,7 @@ function Stepper({ label, value, onMinus, onPlus }: { label: string; value: stri
 /** Translation, theme, text size and font. Used by the reader sheet and the Settings tab. */
 export function ReadingSettings() {
   const { data, update } = useStore();
+  const niv = useNivKey();
   const s = data.settings;
   const set = (patch: Partial<Settings>) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
 
@@ -34,7 +35,7 @@ export function ReadingSettings() {
           {TRANSLATIONS.map((t) => (
             <Chip key={t.id} label={t.name} active={s.translation === t.id} onPress={() => set({ translation: t.id })} />
           ))}
-          {NIV_CONFIGURED && <Chip label="NIV (needs internet)" active={s.translation === 'niv'} onPress={() => set({ translation: 'niv' })} />}
+          {niv.available && <Chip label="NIV (needs internet)" active={s.translation === 'niv'} onPress={() => set({ translation: 'niv' })} />}
         </View>
       </View>
       <View style={{ gap: 8 }}>

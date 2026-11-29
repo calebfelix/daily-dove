@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { THEMES, type Theme } from '@/constants/themes';
 import { offlineTranslation } from '@/data/bible';
-import { NIV_CONFIGURED } from '@/online/youversion';
+import { useNivKey } from '@/online/key';
 import { parseUserData } from './parse';
 import { DEFAULT_DATA, type Design, type UserData } from './types';
 
@@ -26,6 +26,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [canSave, setCanSave] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const niv = useNivKey();
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -47,15 +48,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => {
     const { translation } = data.settings;
-    const usable = translation === 'niv' && NIV_CONFIGURED ? translation : offlineTranslation(translation);
+    const usable = translation === 'niv' && niv.available ? translation : offlineTranslation(translation);
     return {
       data: usable === translation ? data : { ...data, settings: { ...data.settings, translation: usable } },
-      ready,
+      ready: ready && niv.loaded,
       storageError,
       theme: THEMES.find((t) => t.id === data.settings.themeId) ?? THEMES[0],
       update: setData,
     };
-  }, [data, ready, storageError]);
+  }, [data, ready, storageError, niv.available, niv.loaded]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
