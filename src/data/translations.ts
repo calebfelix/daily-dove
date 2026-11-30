@@ -29,7 +29,7 @@ export const TRANSLATIONS: Translation[] = [
 ];
 
 /** Used when the chosen version is not available, and offline when NIV is selected. */
-export const FALLBACK_TRANSLATION = "bsb";
+export const FALLBACK_TRANSLATION = "niv";
 
 /** Online NIV through YouVersion. Switched by "onlineNiv" in translations.json. */
 export const NIV_ENABLED: boolean = false;
