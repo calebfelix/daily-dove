@@ -51,6 +51,7 @@ Scan the QR code with Expo Go (it must support this Expo SDK), or press `w` for 
 ## Where things are
 | What | Where |
 |---|---|
+| Add a Bible version | `translations/README.md` |
 | Screens | `src/app` |
 | Sticker drawings / sticker list | `src/stickers/art.ts` / `src/stickers/catalog.ts` |
 | Card backgrounds | `src/studio/backgrounds.tsx` |

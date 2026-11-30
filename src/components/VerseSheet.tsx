@@ -5,7 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { UI_FONT } from '@/constants/fonts';
 import { HIGHLIGHTS } from '@/constants/themes';
-import { offlineTranslation, refLabel, translationShort } from '@/data/bible';
+import { FALLBACK_TRANSLATION, offlineTranslation, refLabel, translationShort } from '@/data/bible';
 import { NivCredit } from '@/online/NivCredit';
 import { createDesign, useStore, withEntry } from '@/store/store';
 import { Sticker } from '@/stickers/Sticker';
@@ -82,7 +82,7 @@ export function VerseSheet({ verseKey, text, footnotes, onClose }: Props) {
         <Button icon="color-wand" label="Decorate" onPress={decorate} />
       </View>
 
-      {translation === 'niv' && <Label muted size={12}>Verse cards use BSB, because NIV is only shown in the reader.</Label>}
+      {translation === 'niv' && <Label muted size={12}>Verse cards use {translationShort(FALLBACK_TRANSLATION)}, because NIV is only shown in the reader.</Label>}
 
       <View style={{ gap: 8 }}>
         <Button outline icon="happy-outline" label={showStickers ? 'Hide stickers' : 'Add stickers to verse'} onPress={() => setShowStickers((v) => !v)} />

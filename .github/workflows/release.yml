@@ -38,6 +38,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Check the Bible data matches translations.json
+        run: npm run translations:check
+
       - name: Check the code
         run: npx tsc --noEmit && npx eslint src
 

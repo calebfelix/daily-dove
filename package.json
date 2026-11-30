@@ -85,7 +85,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "release": "node scripts/release.js"
+    "release": "node scripts/release.js",
+    "translations": "node scripts/build-translations.js",
+    "translations:check": "node scripts/build-translations.js --check"
   },
   "private": true
 }

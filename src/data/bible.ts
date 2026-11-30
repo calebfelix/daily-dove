@@ -1,13 +1,9 @@
 import { BOOKS, type Book } from './books';
 import { LOADERS } from './loaders';
+import { FALLBACK_TRANSLATION, TRANSLATIONS } from './translations';
 
-export { BOOKS, type Book };
-
-export const TRANSLATIONS = [
-  { id: 'bsb', short: 'BSB', name: 'Berean Standard Bible' },
-  { id: 'web', short: 'WEB', name: 'World English Bible' },
-  { id: 'kjv', short: 'KJV', name: 'King James Version' },
-];
+// To add or change a version, see translations/README.md.
+export { BOOKS, FALLBACK_TRANSLATION, TRANSLATIONS, type Book };
 
 export const translationShort = (id: string) => TRANSLATIONS.find((t) => t.id === id)?.short ?? id.toUpperCase();
 
@@ -15,14 +11,17 @@ export const translationShort = (id: string) => TRANSLATIONS.find((t) => t.id ==
  * The bundled translation to use where text must work offline (cards, journal, verse of the day).
  * NIV is online only and is shown in the reader alone.
  */
-export const offlineTranslation = (id: string) => (TRANSLATIONS.some((t) => t.id === id) ? id : 'bsb');
+export const offlineTranslation = (id: string) => (TRANSLATIONS.some((t) => t.id === id) ? id : FALLBACK_TRANSLATION);
 
 export const getBook = (id: string) => BOOKS.find((b) => b.id === id) ?? BOOKS[0];
 
-/** Verses of one chapter. Index 0 is verse 1; some translations leave a few verses empty. */
+/**
+ * Verses of one chapter. Index 0 is verse 1; some translations leave a few verses empty.
+ * A version that does not include this book returns an empty list, never another version's text.
+ */
 export function getChapter(translation: string, bookId: string, chapter: number): string[] {
-  const load = (LOADERS[translation] ?? LOADERS.bsb)[getBook(bookId).id];
-  return load()[chapter - 1] ?? [];
+  const load = LOADERS[offlineTranslation(translation)][getBook(bookId).id];
+  return load?.()[chapter - 1] ?? [];
 }
 
 export const verseKey = (bookId: string, chapter: number, verse: number) => `${bookId}.${chapter}.${verse}`;

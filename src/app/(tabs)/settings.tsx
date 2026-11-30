@@ -8,6 +8,7 @@ import { Button, Label } from '@/components/ui';
 import { DOVE_MARK } from '@/constants/logo';
 import { NivKeyCard } from '@/online/NivKeyCard';
 import { useStore } from '@/store/store';
+import { TRANSLATIONS } from '@/data/bible';
 import { UpdateCard } from '@/update/UpdateCard';
 import { exportBackup, mergeBackup, pickBackup } from '@/utils/backup';
 
@@ -61,7 +62,7 @@ export default function SettingsScreen() {
         <Label bold size={18}>Daily Dove</Label>
         <Label muted size={13}>a little peace, every day</Label>
         <Label muted size={12} style={{ textAlign: 'center' }}>
-          Scripture: Berean Standard Bible, World English Bible and King James Version. Fonts from Google Fonts.
+          Scripture: {TRANSLATIONS.map((t) => t.name).join(', ')}. Fonts from Google Fonts.
         </Label>
       </View>
     </Screen>

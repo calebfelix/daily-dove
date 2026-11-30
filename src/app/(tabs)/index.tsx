@@ -12,7 +12,7 @@ import { Button, IconButton, Label, Sheet } from '@/components/ui';
 import { fontFamily } from '@/constants/fonts';
 import { DOVE_MARK } from '@/constants/logo';
 import { highlightFill } from '@/constants/themes';
-import { adjacentChapter, getBook, translationShort, verseKey } from '@/data/bible';
+import { FALLBACK_TRANSLATION, adjacentChapter, getBook, translationShort, verseKey } from '@/data/bible';
 import { NivCredit } from '@/online/NivCredit';
 import { useChapter } from '@/online/useChapter';
 import { useStore } from '@/store/store';
@@ -102,11 +102,12 @@ export default function ReaderScreen() {
         ListEmptyComponent={
           <View style={{ alignItems: 'center', gap: 14, paddingVertical: 40 }}>
             {loading && <ActivityIndicator color={theme.accent} />}
+            {!loading && !error && <Label muted style={{ textAlign: 'center' }}>{translationShort(translation)} does not include this chapter.</Label>}
             {error && (
               <>
                 <Label style={{ textAlign: 'center' }}>{error}</Label>
                 <Button label="Try again" icon="refresh" onPress={retry} />
-                <Button outline label="Read offline in BSB" onPress={() => update((d) => ({ ...d, settings: { ...d.settings, translation: 'bsb' } }))} />
+                <Button outline label={`Read offline in ${translationShort(FALLBACK_TRANSLATION)}`} onPress={() => update((d) => ({ ...d, settings: { ...d.settings, translation: FALLBACK_TRANSLATION } }))} />
               </>
             )}
           </View>
