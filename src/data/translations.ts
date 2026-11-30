@@ -3,6 +3,18 @@ export type Translation = { id: string; short: string; name: string; license: st
 
 export const TRANSLATIONS: Translation[] = [
   {
+    "id": "niv",
+    "short": "NIV",
+    "name": "New International Version",
+    "license": "Biblica"
+  },
+  {
+    "id": "nlt",
+    "short": "NLT",
+    "name": " New Living Transltion",
+    "license": "Tyndale House"
+  },
+  {
     "id": "bsb",
     "short": "BSB",
     "name": "Berean Standard Bible",
@@ -19,12 +31,6 @@ export const TRANSLATIONS: Translation[] = [
     "short": "KJV",
     "name": "King James Version",
     "license": "Public domain in most countries; Crown copyright in the UK (ebible.org)"
-  },
-  {
-    "id": "niv",
-    "short": "NIV",
-    "name": "New International Version",
-    "license": "Biblica"
   }
 ];
 
