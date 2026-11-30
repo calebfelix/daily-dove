@@ -19,6 +19,12 @@
       "short": "KJV",
       "name": "King James Version",
       "license": "Public domain in most countries; Crown copyright in the UK (ebible.org)"
+    },
+    {
+      "id": "niv",
+      "short": "NIV",
+      "name": "New International Version",
+      "license": "Biblica"
     }
   ]
 }
