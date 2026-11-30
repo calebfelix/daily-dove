@@ -1,5 +1,6 @@
 {
   "fallback": "bsb",
+  "onlineNiv": false,
   "translations": [
     {
       "id": "bsb",

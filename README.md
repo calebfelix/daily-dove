@@ -12,7 +12,9 @@ A cute, offline Bible journaling app built with Expo. No backend, no account.
 - Verse of the day
 - Backup and restore as a file
 
-## NIV (optional, online only)
+## NIV (optional, online only) - currently paused
+NIV is switched off with `"onlineNiv": false` in `translations/translations.json`.
+
 1. Register at platform.youversion.com, accept the NIV license if you agree to it, and copy your App Key.
 2. In the app, open Settings > NIV App Key, paste the key and tap Save key.
 3. Choose NIV under Translation.

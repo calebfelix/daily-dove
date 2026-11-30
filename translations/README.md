@@ -62,6 +62,10 @@ Read any warnings: lines that were skipped and books with missing chapters.
 Commit your source file, `translations.json` and the generated files under `src/data/`, push, then run **Release APK**.
 The release stops if the generated files do not match your sources.
 
+## Online NIV (paused)
+`"onlineNiv": false` in `translations.json` hides NIV and its key field. The code stays.
+To turn it back on, set it to `true`, run `npm run translations` and make a new release.
+
 ## Changing or removing a version
 - **Fix text:** edit the source file and run `npm run translations`.
 - **Remove:** delete its entry, run `npm run translations`, then delete `src/data/bible/<id>/` and its source file.

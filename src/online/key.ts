@@ -4,6 +4,8 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { NIV_ENABLED } from '@/data/translations';
+
 import { clearOffline } from './offlineStore';
 
 const NAME = 'daily-dove.youversion-key';
@@ -44,7 +46,7 @@ export const currentKey = () => state.saved || BUILT_IN;
 
 export function useNivKey() {
   const { saved, loaded, revision } = useSyncExternalStore(subscribe, snapshot, snapshot);
-  return { hasSavedKey: !!saved, available: !!(saved || BUILT_IN), loaded, revision };
+  return { hasSavedKey: !!saved, available: NIV_ENABLED && !!(saved || BUILT_IN), loaded, revision };
 }
 
 export async function saveKey(input: string) {

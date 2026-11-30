@@ -4,6 +4,7 @@ import { TextInput, View } from 'react-native';
 import { Card } from '@/components/Screen';
 import { Button, Label } from '@/components/ui';
 import { UI_FONT } from '@/constants/fonts';
+import { NIV_ENABLED } from '@/data/translations';
 import { useStore } from '@/store/store';
 import { removeKey, saveKey, useNivKey } from './key';
 import { MAX_SAVED_CHAPTERS } from './chapterCache';
@@ -12,8 +13,13 @@ import { checkNiv } from './youversion';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.');
 
-/** Settings card where users enter their own YouVersion App Key. The saved key is never shown again. */
+/** Hidden while online NIV is paused. */
 export function NivKeyCard() {
+  return NIV_ENABLED ? <KeyForm /> : null;
+}
+
+/** Settings card where users enter their own YouVersion App Key. The saved key is never shown again. */
+function KeyForm() {
   const { theme, update } = useStore();
   const { hasSavedKey } = useNivKey();
   const [draft, setDraft] = useState('');

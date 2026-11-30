@@ -141,7 +141,8 @@ function build() {
     'src/data/translations.ts',
     `${header}export type Translation = { id: string; short: string; name: string; license: string };\n\n` +
       `export const TRANSLATIONS: Translation[] = ${JSON.stringify(list, null, 2)};\n\n` +
-      `/** Used when the chosen version is not available, and offline when NIV is selected. */\nexport const FALLBACK_TRANSLATION = ${JSON.stringify(config.fallback)};\n`,
+      `/** Used when the chosen version is not available, and offline when NIV is selected. */\nexport const FALLBACK_TRANSLATION = ${JSON.stringify(config.fallback)};\n\n` +
+      `/** Online NIV through YouVersion. Switched by "onlineNiv" in translations.json. */\nexport const NIV_ENABLED: boolean = ${config.onlineNiv === true};\n`,
   );
   let loaders = `${header}// require() is lazy, so a book is only parsed when first opened.\nexport const LOADERS: Record<string, Record<string, () => string[][]>> = {\n`;
   for (const { id } of config.translations) {
