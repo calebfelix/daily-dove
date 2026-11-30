@@ -2,7 +2,7 @@
   "expo": {
     "name": "Daily Dove",
     "slug": "daily-dove",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "dailydove",
@@ -17,7 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.dailydove.app",
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "output": "single",
