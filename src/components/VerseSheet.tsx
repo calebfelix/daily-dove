@@ -6,31 +6,53 @@ import { Pressable, TextInput, View } from 'react-native';
 import { UI_FONT } from '@/constants/fonts';
 import { HIGHLIGHTS } from '@/constants/themes';
 import { FALLBACK_TRANSLATION, offlineTranslation, refLabel, translationShort } from '@/data/bible';
+import { HighlightStylePicker } from '@/highlight/HighlightStylePicker';
 import { NivCredit } from '@/online/NivCredit';
+import { removeSticker } from '@/reader/pageLayout';
 import { createDesign, useStore, withEntry } from '@/store/store';
 import { Sticker } from '@/stickers/Sticker';
 import { StickerPicker } from '@/stickers/StickerPicker';
 import { Button, Label, Sheet } from './ui';
 
-const MAX_VERSE_STICKERS = 8;
-
 /** Actions for one verse. Mount it with key={verseKey} so its draft state resets per verse. */
-type Props = { verseKey: string; text: string; footnotes: string[]; onClose: () => void };
+type Props = {
+  verseKey: string;
+  text: string;
+  footnotes: string[];
+  /** Starts choosing several verses, beginning with this one. */
+  onSelectMore: () => void;
+  /** Places a sticker on the page beside this verse. */
+  onAddSticker: (stickerId: string) => void;
+  onClose: () => void;
+};
 
-export function VerseSheet({ verseKey, text, footnotes, onClose }: Props) {
+export function VerseSheet({ verseKey, text, footnotes, onSelectMore, onAddSticker, onClose }: Props) {
   const { data, update, theme } = useStore();
   const [showStickers, setShowStickers] = useState(false);
   const [copyStatus, setCopyStatus] = useState('Copy');
 
   const translation = data.settings.translation;
   const highlight = data.highlights[verseKey];
+  /** What a color tap will use: this verse's own style, or the default for a new highlight. */
+  const [draft, setDraft] = useState(() => ({
+    style: highlight?.style ?? data.settings.highlightStyle,
+    strength: highlight?.strength ?? data.settings.highlightStrength,
+  }));
   const bookmarked = data.bookmarks[verseKey] !== undefined;
   const stickers = data.verseStickers[verseKey] ?? [];
   const note = data.notes[verseKey]?.text ?? '';
 
-  const setHighlight = (id: string | undefined) => update((d) => ({ ...d, highlights: withEntry(d.highlights, verseKey, id) }));
-  const setStickers = (next: string[]) =>
-    update((d) => ({ ...d, verseStickers: withEntry(d.verseStickers, verseKey, next.length ? next : undefined) }));
+  const setHighlight = (color: string | undefined, look = draft) =>
+    update((d) => {
+      // A verse stays with the ones it was highlighted with when only its look changes.
+      const group = d.highlights[verseKey]?.group;
+      return { ...d, highlights: withEntry(d.highlights, verseKey, color ? { color, ...look, ...(group && { group }) } : undefined) };
+    });
+  const changeLook = (patch: Partial<typeof draft>) => {
+    const look = { ...draft, ...patch };
+    setDraft(look);
+    if (highlight) setHighlight(highlight.color, look);
+  };
   const setNote = (value: string) =>
     update((d) => ({ ...d, notes: withEntry(d.notes, verseKey, value ? { text: value, updatedAt: Date.now() } : undefined) }));
 
@@ -58,15 +80,20 @@ export function VerseSheet({ verseKey, text, footnotes, onClose }: Props) {
         </View>
       )}
 
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Label bold style={{ flex: 1 }}>Highlight</Label>
+        <Button compact outline icon="checkmark-done" label="Select more verses" onPress={onSelectMore} />
+      </View>
+      <HighlightStylePicker {...draft} color={highlight?.color ?? 'rose'} onChange={changeLook} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         {HIGHLIGHTS.map((h) => (
           <Pressable
             key={h.id}
             accessibilityRole="button"
             accessibilityLabel={`Highlight ${h.id}`}
-            accessibilityState={{ selected: highlight === h.id }}
-            onPress={() => setHighlight(highlight === h.id ? undefined : h.id)}
-            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: h.color, borderWidth: 3, borderColor: highlight === h.id ? theme.text : 'transparent' }}
+            accessibilityState={{ selected: highlight?.color === h.id }}
+            onPress={() => setHighlight(highlight?.color === h.id ? undefined : h.id)}
+            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: h.color, borderWidth: 3, borderColor: highlight?.color === h.id ? theme.text : 'transparent' }}
           />
         ))}
       </View>
@@ -88,20 +115,15 @@ export function VerseSheet({ verseKey, text, footnotes, onClose }: Props) {
         <Button outline icon="happy-outline" label={showStickers ? 'Hide stickers' : 'Add stickers to verse'} onPress={() => setShowStickers((v) => !v)} />
         {stickers.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            {stickers.map((id, i) => (
-              <Pressable key={`${id}-${i}`} accessibilityLabel="Remove sticker" onPress={() => setStickers(stickers.filter((_, j) => j !== i))}>
-                <Sticker id={id} size={40} />
+            {stickers.map((s) => (
+              <Pressable key={s.uid} accessibilityLabel="Remove sticker" onPress={() => update((d) => ({ ...d, verseStickers: removeSticker(d.verseStickers, s.uid) }))}>
+                <Sticker id={s.stickerId} size={40} />
               </Pressable>
             ))}
             <Label muted size={12}>Tap a sticker to remove it</Label>
           </View>
         )}
-        {showStickers &&
-          (stickers.length < MAX_VERSE_STICKERS ? (
-            <StickerPicker height={190} onPick={(id) => setStickers([...stickers, id])} />
-          ) : (
-            <Label muted size={13}>This verse is full ({MAX_VERSE_STICKERS} stickers).</Label>
-          ))}
+        {showStickers && <StickerPicker height={190} onPick={onAddSticker} />}
       </View>
 
       <TextInput

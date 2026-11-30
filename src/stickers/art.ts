@@ -3,6 +3,7 @@
 import { HEART, INK, SPARKLE, STAR, circle, ellipse, face, path, stroke, wrap } from './draw';
 import { BLOOM_ART, SCRAPBOOK_ART, SKY_ART } from './packAesthetic';
 import { ANIMAL_ART, SNACK_ART, SWEET_ART } from './packCute';
+import { BOW_ART, BUTTERFLY_ART, COZY_ART, DOODLE_ART, FAITH_ART, FRUIT_ART, GARDEN_ART, HEART_ART, SEASON_ART, SEA_ART } from './packMore';
 
 const heart = (fill: string, withFace = false) =>
   wrap(path(HEART, fill) + (withFace ? face(50, 40) : stroke('M20 32 C21 25 25 21 32 21', '#ffffff', 5)));
@@ -70,7 +71,7 @@ export const ART: Record<string, string> = {
   ...SWEET_ART,
   ...SCRAPBOOK_ART,
   ...BLOOM_ART,
-  ...SKY_ART,
+  ...SKY_ART, ...BOW_ART, ...HEART_ART, ...BUTTERFLY_ART, ...DOODLE_ART, ...COZY_ART, ...SEA_ART, ...SEASON_ART, ...GARDEN_ART, ...FRUIT_ART, ...FAITH_ART,
   // Faith
   dove,
   cross: wrap(path('M40 8 L60 8 L60 30 L82 30 L82 50 L60 50 L60 92 L40 92 L40 50 L18 50 L18 30 L40 30 Z', '#e8c07d')),

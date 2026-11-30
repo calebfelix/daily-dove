@@ -4,7 +4,7 @@ import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Card, Screen } from '@/components/Screen';
 import { Button, Label } from '@/components/ui';
-import { offlineTranslation, refLabel, translationShort, verseText } from '@/data/bible';
+import { cardLabel, offlineTranslation, refLabel, translationShort, verseText } from '@/data/bible';
 import { verseOfDay } from '@/data/verseOfDay';
 import { createDesign, useStore } from '@/store/store';
 import { CARD_RATIO, DesignCard } from '@/studio/DesignCard';
@@ -45,7 +45,7 @@ export default function StudioScreen() {
       {designs.length === 0 && <Label muted>Nothing yet. Decorate today’s verse, or tap any verse in Read and choose Decorate.</Label>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {designs.map((design) => (
-          <Pressable key={design.id} accessibilityRole="button" accessibilityLabel={`Open card ${refLabel(design.verseKey)}`} onPress={() => open(design.id)}>
+          <Pressable key={design.id} accessibilityRole="button" accessibilityLabel={`Open card ${cardLabel(design.verseKey, design.verses)}`} onPress={() => open(design.id)}>
             <View pointerEvents="none">
               <DesignCard design={design} width={thumb}>
                 {design.stickers.map((s) => <StaticSticker key={s.uid} item={s} width={thumb} height={thumb * CARD_RATIO} />)}

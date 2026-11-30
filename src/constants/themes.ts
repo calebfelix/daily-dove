@@ -54,8 +54,4 @@ export const HIGHLIGHTS = [
   { id: 'stone', color: '#c3c6d1' },
 ];
 
-/** Translucent so verse text stays readable on both light and dark themes. */
-export const highlightFill = (id: string, dark: boolean) => {
-  const h = HIGHLIGHTS.find((x) => x.id === id);
-  return h ? h.color + (dark ? '55' : '80') : 'transparent';
-};
+export const highlightColor = (id: string) => HIGHLIGHTS.find((x) => x.id === id)?.color;

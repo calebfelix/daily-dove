@@ -2,7 +2,9 @@ import { View } from 'react-native';
 
 import { THEMES } from '@/constants/themes';
 import { TRANSLATIONS } from '@/data/bible';
+import { HighlightStylePicker } from '@/highlight/HighlightStylePicker';
 import { useNivKey } from '@/online/key';
+import { PaperPicker } from '@/paper/PaperPicker';
 import { useStore } from '@/store/store';
 import type { Settings } from '@/store/types';
 import { Chip, FontPicker, IconButton, Label } from './ui';
@@ -20,7 +22,7 @@ function Stepper({ label, value, onMinus, onPlus }: { label: string; value: stri
   );
 }
 
-/** Translation, theme, text size and font. Used by the reader sheet and the Settings tab. */
+/** Translation, theme, paper, text size, highlight style and font. Used by the reader sheet and the Settings tab. */
 export function ReadingSettings() {
   const { data, update } = useStore();
   const niv = useNivKey();
@@ -46,6 +48,10 @@ export function ReadingSettings() {
           ))}
         </View>
       </View>
+      <View style={{ gap: 8 }}>
+        <Label bold>Paper</Label>
+        <PaperPicker value={s.paperId} onChange={(paperId) => set({ paperId })} />
+      </View>
       <Stepper label="Text size" value={String(s.fontSize)} onMinus={() => set({ fontSize: clamp(s.fontSize - 1, 13, 36) })} onPlus={() => set({ fontSize: clamp(s.fontSize + 1, 13, 36) })} />
       <Stepper
         label="Line spacing"
@@ -53,6 +59,15 @@ export function ReadingSettings() {
         onMinus={() => set({ lineSpacing: clamp(Math.round((s.lineSpacing - 0.1) * 10) / 10, 1.2, 2.4) })}
         onPlus={() => set({ lineSpacing: clamp(Math.round((s.lineSpacing + 0.1) * 10) / 10, 1.2, 2.4) })}
       />
+      <View style={{ gap: 8 }}>
+        <Label bold>Highlight style for new highlights</Label>
+        <HighlightStylePicker
+          style={s.highlightStyle}
+          strength={s.highlightStrength}
+          color="rose"
+          onChange={({ style, strength }) => set({ ...(style && { highlightStyle: style }), ...(strength && { highlightStrength: strength }) })}
+        />
+      </View>
       <View style={{ gap: 8 }}>
         <Label bold>Reading font</Label>
         <FontPicker value={s.fontId} onChange={(fontId) => set({ fontId })} />

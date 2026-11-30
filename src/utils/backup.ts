@@ -49,6 +49,17 @@ export async function pickBackup(): Promise<UserData | null> {
   return parseUserData(parsed.data);
 }
 
+/** Keeps every sticker once. One that was moved since the backup stays where it is now. */
+function mergeStickers(current: UserData['verseStickers'], backup: UserData['verseStickers']) {
+  const here = new Set(Object.values(current).flat().map((s) => s.uid));
+  const out = { ...current };
+  for (const [key, list] of Object.entries(backup)) {
+    const missing = list.filter((s) => !here.has(s.uid));
+    if (missing.length) out[key] = [...(out[key] ?? []), ...missing];
+  }
+  return out;
+}
+
 /** Adds the backup to what is already here, so restoring never deletes anything made since. */
 export function mergeBackup(current: UserData, backup: UserData): UserData {
   // For notes and designs the newer edit wins.
@@ -62,7 +73,7 @@ export function mergeBackup(current: UserData, backup: UserData): UserData {
     lastRead: current.lastRead,
     highlights: { ...backup.highlights, ...current.highlights },
     bookmarks: { ...backup.bookmarks, ...current.bookmarks },
-    verseStickers: { ...backup.verseStickers, ...current.verseStickers },
+    verseStickers: mergeStickers(current.verseStickers, backup.verseStickers),
     notes: newest(current.notes, backup.notes),
     designs: newest(current.designs, backup.designs),
   };

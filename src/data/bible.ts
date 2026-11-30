@@ -41,6 +41,30 @@ export const verseText = (translation: string, key: string) => {
   return getChapter(translation, bookId, chapter)[verse - 1] ?? '';
 };
 
+/** The longest text that still reads well on one card. */
+export const CARD_TEXT_LIMIT = 900;
+
+/** The words on a card: one verse, or several from a chapter with "…" where verses are skipped. */
+export function cardText(translation: string, key: string, verses?: number[]) {
+  if (!verses) return verseText(translation, key);
+  const { bookId, chapter } = parseKey(key);
+  const all = getChapter(translation, bookId, chapter);
+  return verses.reduce((text, v, i) => `${text}${i === 0 ? '' : v === verses[i - 1] + 1 ? ' ' : ' … '}${all[v - 1] ?? ''}`, '');
+}
+
+/** "Psalms 23:1–3, 5" */
+export function cardLabel(key: string, verses?: number[]) {
+  if (!verses) return refLabel(key);
+  const runs: [number, number][] = [];
+  for (const v of verses) {
+    const run = runs[runs.length - 1];
+    if (run && v === run[1] + 1) run[1] = v;
+    else runs.push([v, v]);
+  }
+  const { bookId, chapter } = parseKey(key);
+  return `${getBook(bookId).name} ${chapter}:${runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')}`;
+}
+
 const bookOrder = new Map(BOOKS.map((b, i) => [b.id, i]));
 
 /** Sorts verse keys in Bible order. */

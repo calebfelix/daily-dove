@@ -1,5 +1,6 @@
 import { BOOKS } from '@/data/books';
-import { DEFAULT_DATA, type Design, type UserData } from './types';
+import { HIGHLIGHT_STRENGTHS, HIGHLIGHT_STYLES } from '@/highlight/shapes';
+import { DEFAULT_DATA, type Design, type Highlight, type PageSticker, type UserData } from './types';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -26,6 +27,7 @@ const isDesign = (v: unknown) =>
   isVerseKey(v.verseKey as string) &&
   Number.isFinite(v.textSize) &&
   Number.isFinite(v.updatedAt) &&
+  (v.verses === undefined || (Array.isArray(v.verses) && v.verses.every((n) => Number.isInteger(n) && n >= 1))) &&
   Array.isArray(v.stickers) &&
   v.stickers.every(
     (s) => isObject(s) && typeof s.uid === 'string' && typeof s.stickerId === 'string' &&
@@ -33,6 +35,46 @@ const isDesign = (v: unknown) =>
       (s.photo === undefined || isPhoto(s.photo)) &&
       (s.text === undefined || isText(s.text)),
   );
+
+const isPageSticker = (v: unknown): v is PageSticker =>
+  isObject(v) && typeof v.uid === 'string' && typeof v.stickerId === 'string' && ['x', 'y', 'scale', 'rotation', 'z'].every((k) => Number.isFinite(v[k]));
+
+/** Earlier versions saved only sticker names, shown in a row under the verse. */
+function parsePageStickers(value: unknown): UserData['verseStickers'] {
+  if (!isObject(value)) return {};
+  const out: UserData['verseStickers'] = {};
+  for (const [key, list] of Object.entries(value)) {
+    if (!isVerseKey(key) || !Array.isArray(list)) continue;
+    const stickers = list.flatMap((item, i): PageSticker[] => {
+      if (typeof item !== 'string') return isPageSticker(item) ? [item] : [];
+      // The id is built from the position, so restoring an old backup twice does not duplicate it.
+      return [{ uid: `old-${key}-${i}`, stickerId: item, x: 0.86 - (i % 6) * 0.13, y: 1, scale: 0.8, rotation: i % 2 ? 6 : -6, z: i }];
+    });
+    if (stickers.length) out[key] = stickers;
+  }
+  return out;
+}
+
+const knownStyle = (v: unknown) => HIGHLIGHT_STYLES.find((s) => s.id === v)?.id;
+const knownStrength = (v: unknown) => HIGHLIGHT_STRENGTHS.find((s) => s.id === v)?.id;
+
+/** Earlier versions saved only the color; those highlights take the default style. */
+function parseHighlights(value: unknown): UserData['highlights'] {
+  if (!isObject(value)) return {};
+  const out: UserData['highlights'] = {};
+  for (const [key, item] of Object.entries(value)) {
+    const saved: Record<string, unknown> | null = typeof item === 'string' ? { color: item } : isObject(item) ? item : null;
+    if (!isVerseKey(key) || !saved || typeof saved.color !== 'string') continue;
+    const highlight: Highlight = {
+      color: saved.color,
+      style: knownStyle(saved.style) ?? DEFAULT_DATA.settings.highlightStyle,
+      strength: knownStrength(saved.strength) ?? DEFAULT_DATA.settings.highlightStrength,
+      ...(typeof saved.group === 'string' && { group: saved.group }),
+    };
+    out[key] = highlight;
+  }
+  return out;
+}
 
 /** Reads saved or imported data, dropping anything malformed so a bad backup cannot crash the app. */
 export function parseUserData(raw: unknown): UserData {
@@ -47,6 +89,9 @@ export function parseUserData(raw: unknown): UserData {
     settings.defaultsVersion = DEFAULT_DATA.settings.defaultsVersion;
   }
 
+  settings.highlightStyle = knownStyle(settings.highlightStyle) ?? DEFAULT_DATA.settings.highlightStyle;
+  settings.highlightStrength = knownStrength(settings.highlightStrength) ?? DEFAULT_DATA.settings.highlightStrength;
+
   const last = isObject(d.lastRead) ? d.lastRead : {};
   const book = BOOKS.find((b) => b.id === last.bookId);
   const chapter = Number(last.chapter);
@@ -54,10 +99,10 @@ export function parseUserData(raw: unknown): UserData {
   return {
     settings,
     lastRead: book && chapter >= 1 && chapter <= book.chapters ? { bookId: book.id, chapter } : DEFAULT_DATA.lastRead,
-    highlights: pick(d.highlights, (v, k) => isVerseKey(k) && typeof v === 'string'),
+    highlights: parseHighlights(d.highlights),
     bookmarks: pick(d.bookmarks, (v, k) => isVerseKey(k) && typeof v === 'number'),
     notes: pick(d.notes, (v, k) => isVerseKey(k) && isObject(v) && typeof v.text === 'string' && typeof v.updatedAt === 'number'),
-    verseStickers: pick(d.verseStickers, (v, k) => isVerseKey(k) && Array.isArray(v) && v.every((x) => typeof x === 'string')),
+    verseStickers: parsePageStickers(d.verseStickers),
     designs: pick<Design>(d.designs, isDesign),
   };
 }

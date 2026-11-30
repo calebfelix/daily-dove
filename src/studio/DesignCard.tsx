@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { Text, View } from 'react-native';
 
 import { fontFamily } from '@/constants/fonts';
-import { refLabel, translationShort, verseText } from '@/data/bible';
+import { cardLabel, cardText, translationShort } from '@/data/bible';
 import type { Design } from '@/store/types';
 import { BackgroundArt } from './backgrounds';
 
@@ -26,11 +26,12 @@ export function DesignCard({ design, width, children, rounded = true, ref }: Pro
           <BackgroundArt id={design.backgroundId} />
         </View>
         <View pointerEvents="none" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 * k, gap: 12 * k }}>
-          <Text allowFontScaling={false} adjustsFontSizeToFit numberOfLines={13} style={{ fontFamily: family, fontSize: size, lineHeight: size * 1.35, color: design.textColor, textAlign: 'center' }}>
-            {verseText(design.translation, design.verseKey)}
+          {/* A single verse shrinks to fit. Several verses use the size chosen in the editor. */}
+          <Text allowFontScaling={false} adjustsFontSizeToFit={!design.verses} numberOfLines={design.verses ? undefined : 13} style={{ fontFamily: family, fontSize: size, lineHeight: size * 1.35, color: design.textColor, textAlign: 'center' }}>
+            {cardText(design.translation, design.verseKey, design.verses)}
           </Text>
           <Text allowFontScaling={false} style={{ fontFamily: family, fontSize: Math.max(12, design.textSize * 0.65) * k, color: design.textColor, opacity: 0.85 }}>
-            {refLabel(design.verseKey)} · {translationShort(design.translation)}
+            {cardLabel(design.verseKey, design.verses)} · {translationShort(design.translation)}
           </Text>
         </View>
         {children}

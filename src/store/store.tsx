@@ -77,15 +77,19 @@ export function withEntry<T>(record: Record<string, T>, key: string, value: T | 
   return next;
 }
 
-export function createDesign(key: string, translation: string): Design {
+/** `verses` lists every verse number for a card with more than one; `length` is the length of their text. */
+export function createDesign(key: string, translation: string, verses?: number[], length = 0): Design {
+  // Longer passages start with smaller lettering so they fit on the card.
+  const textSize = verses ? Math.max(12, Math.min(26, Math.floor(Math.sqrt(145000 / Math.max(1, length))))) : 26;
   return {
     id: newId(),
     verseKey: key,
+    ...(verses && { verses }),
     translation,
     backgroundId: 'sky',
     fontId: 'dancing',
     textColor: '#2f3557',
-    textSize: 26,
+    textSize,
     stickers: [],
     updatedAt: Date.now(),
   };
